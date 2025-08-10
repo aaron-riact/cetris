@@ -52,12 +52,14 @@ void drawCharQuad(float l, SDL_Color charcol, const char* text, TTF_Font *font) 
     glBindTexture(GL_TEXTURE_2D, charText);
 
     SDL_Surface * sFont = TTF_RenderText_Blended(font, text, charcol);
+    SDL_Surface* converted = SDL_ConvertSurfaceFormat(sFont, SDL_PIXELFORMAT_BGRA32, 0);
 
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, sFont->w, sFont->h, 0, GL_BGRA, GL_UNSIGNED_BYTE, sFont->pixels);
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_BGRA, sFont->w, sFont->h, 0, GL_BGRA, GL_UNSIGNED_BYTE, converted->pixels);
 
     SDL_FreeSurface(sFont);
+    SDL_FreeSurface(converted);
 
     
     glColor3f(1.0f,1.0f,1.0f); //white
@@ -154,13 +156,15 @@ void drawText(float h, float w, SDL_Color charcol, const char* text, TTF_Font *f
     glBindTexture(GL_TEXTURE_2D, charText);
 
     SDL_Surface * sFont = TTF_RenderText_Blended(font, text, charcol);
+    SDL_Surface* converted = SDL_ConvertSurfaceFormat(sFont, SDL_PIXELFORMAT_BGRA32, 0);
 
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, sFont->w, sFont->h, 0, GL_BGRA, GL_UNSIGNED_BYTE, sFont->pixels);
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_BGRA, sFont->w, sFont->h, 0, GL_BGRA, GL_UNSIGNED_BYTE, converted->pixels);
 
     w=  ( float(sFont->w) / float(sFont->h) )*w;
     SDL_FreeSurface(sFont);
+    SDL_FreeSurface(converted);
 
 
 
