@@ -3,10 +3,12 @@
  * Author: cecco
  *
  * Created on 13 aprile 2015, 21.47
+ * Updated for Modern OpenGL with shaders
  */
 #include <iostream>
-#include <GL/gl.h>
+#include <GL/glew.h>
 #include "BackgroundField.h"
+#include "Renderer.h"
 
 BackgroundField::BackgroundField(int nCubes) {
     this->nCubes = nCubes;
@@ -44,36 +46,33 @@ void BackgroundField::update(float dt) {
 
 
 void BackgroundField::draw() {
+    Renderer& renderer = Renderer::getInstance();
 
-
-    glPushMatrix();
+    renderer.pushMatrix();
     
     for(int i=0; i<nCubes; i++) {
-        glPopMatrix();
-        glPushMatrix();
+        renderer.popMatrix();
+        renderer.pushMatrix();
         
-        glRotatef(Cubelist[i]->getAngle(), 0, 1,0);
-        glTranslatef(0, Cubelist[i]->getH(), -100); //posizione
-        glTranslatef(2*l*2, -2*l, 0.0f);          //accentra
-        glRotatef(Cubelist[i]->getAngle(), 1, 1, 1);    //ruota
-        glTranslatef(-2*l*2, +2*l, 0.0f);         //decentra
+        renderer.rotate(Cubelist[i]->getAngle(), 0, 1, 0);
+        renderer.translate(0, Cubelist[i]->getH(), -100); //posizione
+        renderer.translate(2*l*2, -2*l, 0.0f);          //accentra
+        renderer.rotate(Cubelist[i]->getAngle(), 1, 1, 1);    //ruota
+        renderer.translate(-2*l*2, +2*l, 0.0f);         //decentra
 
         if(Cubelist[i] != NULL) {
             for(int k=0; k<4; k++) {
                 for(int j=0; j<4; j++) {
                     if(Cubelist[i]->getBodyValue(k,j) != 0) {
-                        //glDisable(GL_BLEND);
-                        drawColoredCube(l, {0,0,0.1, alpha});
-                        //glEnable(GL_BLEND);
-                        //drawColoredCube(l, {0,0,0.1, 0.2});
+                        drawColoredCube(l, {0,0,0.1f, alpha});
                     }
-                    glTranslatef(2*l, 0.0f, 0.0f);
+                    renderer.translate(2*l, 0.0f, 0.0f);
                 }
-                glTranslatef(-(2*l*4), -(2*l), 0.0f);
+                renderer.translate(-(2*l*4), -(2*l), 0.0f);
             }
         }
         
     }
     
-    glPopMatrix();
+    renderer.popMatrix();
 }

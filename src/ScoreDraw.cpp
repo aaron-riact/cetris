@@ -3,15 +3,18 @@
  * Author: cecco
  * 
  * Created on 12 aprile 2015, 15.13
+ * Updated for Modern OpenGL with shaders
  */
 
 #include <iostream>
 #include <cmath>
 #include <SDL2/SDL.h>
+#include <GL/glew.h>
 #include <SDL2/SDL_opengl.h>
 
 #include "ScoreDraw.h"
 #include "SysTetris.h"
+#include "Renderer.h"
 
 inline std::string to_string(int number);
 
@@ -89,20 +92,22 @@ void ScoreDraw::moveToPos(float dt) {
 
 
 void ScoreDraw::draw() {
-    glTranslatef(Xreal, Yreal, Zreal);
-    glRotatef(XrealRot,1,0,0);
+    Renderer& renderer = Renderer::getInstance();
     
-    drawColoredCharCube(scorel, {0,0,1.0,0.2}, {0,255,255,0}, "S", Font);
-    glTranslatef(2*scorel, 0, 0);
-    drawColoredCharCube(scorel, {0,0,1.0,0.2}, {0,255,255,0}, "c", Font);
-    glTranslatef(2*scorel, 0, 0);
-    drawColoredCharCube(scorel, {0,0,1.0,0.2}, {0,255,255,0}, "o", Font);
-    glTranslatef(2*scorel, 0, 0);
-    drawColoredCharCube(scorel, {0,0,1.0,0.2}, {0,255,255,0}, "r", Font);
-    glTranslatef(2*scorel, 0, 0);
-    drawColoredCharCube(scorel, {0,0,1.0,0.2}, {0,255,255,0}, "e", Font);
-    glTranslatef(2*scorel, 0, 0);
-    drawColoredCube(scorel, {0,0,1.0,0.2});
+    renderer.translate(Xreal, Yreal, Zreal);
+    renderer.rotate(XrealRot, 1, 0, 0);
+    
+    drawColoredCharCube(scorel, {0,0,1.0f,0.2f}, {0,255,255,0}, "S", Font);
+    renderer.translate(2*scorel, 0, 0);
+    drawColoredCharCube(scorel, {0,0,1.0f,0.2f}, {0,255,255,0}, "c", Font);
+    renderer.translate(2*scorel, 0, 0);
+    drawColoredCharCube(scorel, {0,0,1.0f,0.2f}, {0,255,255,0}, "o", Font);
+    renderer.translate(2*scorel, 0, 0);
+    drawColoredCharCube(scorel, {0,0,1.0f,0.2f}, {0,255,255,0}, "r", Font);
+    renderer.translate(2*scorel, 0, 0);
+    drawColoredCharCube(scorel, {0,0,1.0f,0.2f}, {0,255,255,0}, "e", Font);
+    renderer.translate(2*scorel, 0, 0);
+    drawColoredCube(scorel, {0,0,1.0f,0.2f});
 
     std::string realS = to_string(realScore);
     std::string S = to_string(displayScore);
@@ -110,29 +115,29 @@ void ScoreDraw::draw() {
     for(int i=4; i>=0; i--) {
         char Sc[] = "0";
         
-        if(S.size() >i)
+        if(S.size() > (size_t)i)
             Sc[0] = S[S.size()-1- i];
         
         char realSc[] = "0";
         
-        if(realS.size() >i)
+        if(realS.size() > (size_t)i)
             realSc[0] = realS[realS.size()-1- i];
         
-        glTranslatef(2*scorel, 0, 0);
+        renderer.translate(2*scorel, 0, 0);
         
-        glPushMatrix();
+        renderer.pushMatrix();
         if(toRotate[i])
-            glRotatef(RotateAngle, 1,0,0);
-        drawColoredCharCube(scorel, {0,0,1.0,0.2}, {0,255,255,0}, Sc, Font);
+            renderer.rotate(RotateAngle, 1, 0, 0);
+        drawColoredCharCube(scorel, {0,0,1.0f,0.2f}, {0,255,255,0}, Sc, Font);
         
         
         if(realSc[0] != Sc[0]) {
-            glRotatef(-90, 1,0,0);
-            drawColoredCharCube(scorel, {0,0,1.0,0.2}, {0,255,255,0}, realSc, Font);
-            glRotatef(90, 1,0,0);
+            renderer.rotate(-90, 1, 0, 0);
+            drawColoredCharCube(scorel, {0,0,1.0f,0.2f}, {0,255,255,0}, realSc, Font);
+            renderer.rotate(90, 1, 0, 0);
             toRotate[i] = true;
         }
-        glPopMatrix();
+        renderer.popMatrix();
     }
     
 }

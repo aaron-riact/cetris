@@ -1,9 +1,11 @@
 //
 // Created by cecco on 05/05/15.
+// Updated for Modern OpenGL with shaders
 //
 #include <math.h>
 
 #include "Cube3d.h"
+#include "Renderer.h"
 
 
 
@@ -62,15 +64,18 @@ void Cube3d::update(float dt) {
 }
 
 void Cube3d::draw() {
-    glPushMatrix();
+    Renderer& renderer = Renderer::getInstance();
+    
+    renderer.pushMatrix();
 
-    glTranslatef(x,y,z);
-    glRotatef(ax, 1,0,0);
-    glRotatef(ay, 0,1,0);
-    glRotatef(az, 0,0,1);
+    renderer.translate(x, y, z);
+    renderer.rotate(ax, 1, 0, 0);
+    renderer.rotate(ay, 0, 1, 0);
+    renderer.rotate(az, 0, 0, 1);
 
-    drawColoredCube(l,col);
+    drawColoredCube(l, col);
 
-    glPopMatrix();
+    renderer.popMatrix();
 }
+
 

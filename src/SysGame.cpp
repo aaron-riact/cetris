@@ -3,12 +3,15 @@
  * Author: cecco
  * 
  * Created on 24 marzo 2015, 17.57
+ * Updated for Modern OpenGL with shaders
  */
 
 #include <iostream>
 #include <SDL2/SDL.h>
+#include <GL/glew.h>
 #include <SDL2/SDL_opengl.h>
 #include "SysGame.h"
+#include "Renderer.h"
 #include "utils.h"
 
 SysGame::SysGame() {
@@ -110,28 +113,30 @@ void SysGame::update(float dt) {
 }
 
 void SysGame::render() {
-    glLoadIdentity();
+    Renderer& renderer = Renderer::getInstance();
+    
+    renderer.loadIdentity();
     BackField->draw();
     
-    glLoadIdentity();
+    renderer.loadIdentity();
 
-    glRotatef(RotMenuPlayAnim,0,1,0);
-    glPushMatrix();
+    renderer.rotate(RotMenuPlayAnim, 0, 1, 0);
+    renderer.pushMatrix();
     if(RotMenuPlayAnim <= 80)
         Menu->draw();
-    glPopMatrix();
+    renderer.popMatrix();
 
-    glPushMatrix();
-    glRotatef(-90,0,1,0);
+    renderer.pushMatrix();
+    renderer.rotate(-90, 0, 1, 0);
     if(RotMenuPlayAnim >= 20)
         Tetris->draw();
-    glPopMatrix();
+    renderer.popMatrix();
 
-    glPushMatrix();
-    glRotatef(90,0,1,0);
+    renderer.pushMatrix();
+    renderer.rotate(90, 0, 1, 0);
     if(RotMenuPlayAnim<=-20 && Logo != NULL)
         Logo->draw();
-    glPopMatrix();
+    renderer.popMatrix();
 }
 
 

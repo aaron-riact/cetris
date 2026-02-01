@@ -3,181 +3,132 @@
  * Author: cecco
  * 
  * Created on 24 marzo 2015, 17.31
+ * Updated for Modern OpenGL with shaders
  */
 #include <SDL2/SDL_ttf.h>
 
 #include "Primitives.h"
+#include "Renderer.h"
 
 
-void drawColoredCube(float l, COLOR col) {
-    
-    glColorMaterial(GL_FRONT, GL_AMBIENT_AND_DIFFUSE); 
-    glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
-    glLineWidth(2.5);
-    
-    glColor4f(col.r, col.g, col.b, col.a);
-    glBlendFunc(GL_SRC_ALPHA,GL_ONE);
-     
-    glPolygonMode(GL_BACK, GL_FILL);
-    drawCube(l);
-    
-    glColorMaterial(GL_FRONT, GL_EMISSION);
-    glColor4f(0, 0, 0, 1);
-    glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
-    drawCube(l);
-    
-    //reset changes
-    glColorMaterial(GL_FRONT, GL_AMBIENT_AND_DIFFUSE); 
-    glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
-}
-
-void drawCharQuad(float l, SDL_Color charcol, const char* text, TTF_Font *font) {
-
-    if(font ==NULL) {
-        printf("Primitive draw error: font not setted\n");
-        return;
+GLuint createTextTexture(const char* text, TTF_Font* font, SDL_Color color) {
+    if (font == NULL || text == NULL) {
+        return 0;
     }
 
-    glEnable(GL_TEXTURE_2D);
+    SDL_Surface* sFont = TTF_RenderText_Blended(font, text, color);
+    if (sFont == NULL) {
+        return 0;
+    }
+
+    SDL_Surface* converted = SDL_ConvertSurfaceFormat(sFont, SDL_PIXELFORMAT_RGBA32, 0);
     
-    glColorMaterial(GL_FRONT, GL_AMBIENT_AND_DIFFUSE); 
-    glPolygonMode(GL_FRONT, GL_FILL);
+    GLuint textureID;
+    glGenTextures(1, &textureID);
+    glBindTexture(GL_TEXTURE_2D, textureID);
     
-    glPolygonMode(GL_BACK, GL_LINE); //try
-
-    
-    GLuint charText;
-
-    glGenTextures(1, &charText);
-    glBindTexture(GL_TEXTURE_2D, charText);
-
-    SDL_Surface * sFont = TTF_RenderText_Blended(font, text, charcol);
-    SDL_Surface* converted = SDL_ConvertSurfaceFormat(sFont, SDL_PIXELFORMAT_BGRA32, 0);
-
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-    glTexImage2D(GL_TEXTURE_2D, 0, GL_BGRA, sFont->w, sFont->h, 0, GL_BGRA, GL_UNSIGNED_BYTE, converted->pixels);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+    
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, converted->w, converted->h, 0, 
+                 GL_RGBA, GL_UNSIGNED_BYTE, converted->pixels);
 
     SDL_FreeSurface(sFont);
     SDL_FreeSurface(converted);
 
+    return textureID;
+}
+
+
+void drawColoredCube(float l, COLOR col) {
+    Renderer& renderer = Renderer::getInstance();
+    renderer.drawColoredCube(l, col.r, col.g, col.b, col.a);
+}
+
+void drawCharQuad(float l, SDL_Color charcol, const char* text, TTF_Font *font) {
+    if (font == NULL) {
+        printf("Primitive draw error: font not set\n");
+        return;
+    }
+
+    Renderer& renderer = Renderer::getInstance();
     
-    glColor3f(1.0f,1.0f,1.0f); //white
-    glBegin(GL_QUADS);
-    
-    glTexCoord2f(0.0f, 1.0f); glVertex3f(-l, -l,  l);  // Bottom Left Of The Texture and Quad
-    glTexCoord2f(1.0f, 1.0f); glVertex3f( l, -l,  l);  // Bottom Right Of The Texture and Quad
-    glTexCoord2f(1.0f, 0.0f); glVertex3f( l,  l,  l);  // Top Right Of The Texture and Quad
-    glTexCoord2f(0.0f, 0.0f); glVertex3f(-l,  l,  l); 
-    
-    glEnd();
-    
-    glDeleteTextures(1, &charText);
-    glDisable(GL_TEXTURE_2D);
+    GLuint textureID = createTextTexture(text, font, charcol);
+    if (textureID == 0) {
+        return;
+    }
+
+    // Draw the textured quad
+    renderer.drawTextQuad(l, textureID, 
+                          charcol.r / 255.0f, charcol.g / 255.0f, charcol.b / 255.0f, 1.0f);
+
+    glDeleteTextures(1, &textureID);
 }
 
 
 void drawColoredCharCube(float l, COLOR col, SDL_Color charcol, const char* text, TTF_Font *font) {
     drawColoredCube(l, col);
 
-    if(font ==NULL) {
-        printf("Primitive draw error: font not setted\n");
+    if (font == NULL) {
+        printf("Primitive draw error: font not set\n");
         return;
     }
+    
+    // Move slightly forward to render text on front face
+    Renderer& renderer = Renderer::getInstance();
+    renderer.pushMatrix();
+    renderer.translate(0, 0, l + 0.01f);
     drawCharQuad(l, charcol, text, font);
+    renderer.popMatrix();
 }
 
 
 void drawCube(float l) {
-	 
- 
-	glBegin(GL_QUADS);                // Begin drawing the color cube with 6 quads
-	  // Top face (y = 1.0f)
-	  // Define vertices in counter-clockwise (CCW) order with normal pointing out
-	     
-          
-	  glVertex3f( l, l, -l);
-	  glVertex3f(-l, l, -l);
-	  glVertex3f(-l, l,  l);
-	  glVertex3f( l, l,  l);
- 
-	  // Bottom face (y = -1.0f)
-	  glVertex3f( l, -l,  l);
-	  glVertex3f(-l, -l,  l);
-	  glVertex3f(-l, -l, -l);
-	  glVertex3f( l, -l, -l);
- 
-	  // Front face  (z = 1.0f)
-	  glVertex3f( l,  l, l);
-	  glVertex3f(-l,  l, l);
-	  glVertex3f(-l, -l, l);
-	  glVertex3f( l, -l, l);
- 
-	  // Back face (z = -1.0f)
-	  glVertex3f( l, -l, -l);
-	  glVertex3f(-l, -l, -l);
-	  glVertex3f(-l,  l, -l);
-	  glVertex3f( l,  l, -l);
- 
-	  // Left face (x = -1.0f)
-	  glVertex3f(-l,  l,  l);
-	  glVertex3f(-l,  l, -l);
-	  glVertex3f(-l, -l, -l);
-	  glVertex3f(-l, -l,  l);
- 
-	  // Right face (x = 1.0f)
-	  glVertex3f(l,  l, -l);
-	  glVertex3f(l,  l,  l);
-	  glVertex3f(l, -l,  l);
-	  glVertex3f(l, -l, -l);
-	glEnd();  // End of drawing color-cube
-
+    Renderer& renderer = Renderer::getInstance();
+    renderer.drawCube(l);
 }
 
 
 void drawText(float h, float w, SDL_Color charcol, const char* text, TTF_Font *font, float alpha) {
-
-    if(font ==NULL) {
-        printf("Primitive draw error: font not setted\n");
+    if (font == NULL) {
+        printf("Primitive draw error: font not set\n");
         return;
     }
 
-    glEnable(GL_TEXTURE_2D);
+    Renderer& renderer = Renderer::getInstance();
 
-    glColorMaterial(GL_FRONT, GL_AMBIENT_AND_DIFFUSE);
-    glPolygonMode(GL_FRONT, GL_FILL);
+    // Create texture from text
+    SDL_Surface* sFont = TTF_RenderText_Blended(font, text, charcol);
+    if (sFont == NULL) {
+        return;
+    }
 
-    glPolygonMode(GL_BACK, GL_LINE); //try
+    SDL_Surface* converted = SDL_ConvertSurfaceFormat(sFont, SDL_PIXELFORMAT_RGBA32, 0);
+    
+    // Adjust width based on text aspect ratio
+    float adjustedW = (float(sFont->w) / float(sFont->h)) * w;
 
-
-    GLuint charText;
-
-    glGenTextures(1, &charText);
-    glBindTexture(GL_TEXTURE_2D, charText);
-
-    SDL_Surface * sFont = TTF_RenderText_Blended(font, text, charcol);
-    SDL_Surface* converted = SDL_ConvertSurfaceFormat(sFont, SDL_PIXELFORMAT_BGRA32, 0);
-
+    GLuint textureID;
+    glGenTextures(1, &textureID);
+    glBindTexture(GL_TEXTURE_2D, textureID);
+    
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-    glTexImage2D(GL_TEXTURE_2D, 0, GL_BGRA, sFont->w, sFont->h, 0, GL_BGRA, GL_UNSIGNED_BYTE, converted->pixels);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+    
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, converted->w, converted->h, 0, 
+                 GL_RGBA, GL_UNSIGNED_BYTE, converted->pixels);
 
-    w=  ( float(sFont->w) / float(sFont->h) )*w;
     SDL_FreeSurface(sFont);
     SDL_FreeSurface(converted);
 
+    // Draw using the renderer
+    renderer.drawText(h, adjustedW, textureID, 
+                      charcol.r / 255.0f, charcol.g / 255.0f, charcol.b / 255.0f, alpha);
 
-
-    glColor4f(1.0f,1.0f,1.0f,alpha); //white
-    glBegin(GL_QUADS);
-
-    glTexCoord2f(0.0f, 1.0f); glVertex3f( 0,  0,  0);  // Bottom Left Of The Texture and Quad
-    glTexCoord2f(1.0f, 1.0f); glVertex3f( w,  0,  0);  // Bottom Right Of The Texture and Quad
-    glTexCoord2f(1.0f, 0.0f); glVertex3f( w,  h,  0);  // Top Right Of The Texture and Quad
-    glTexCoord2f(0.0f, 0.0f); glVertex3f( 0,  h,  0);
-
-    glEnd();
-
-    glDeleteTextures(1, &charText);
-    glDisable(GL_TEXTURE_2D);
+    glDeleteTextures(1, &textureID);
 }
+

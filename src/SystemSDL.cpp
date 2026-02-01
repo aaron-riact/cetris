@@ -3,6 +3,7 @@
  * Author: cecco
  * 
  * Created on 23 marzo 2015, 22.14
+ * Updated for Modern OpenGL with shaders
  */
 
 
@@ -10,20 +11,16 @@
 #include <string>
 #include <SDL2/SDL.h>
 #include <SDL2/SDL_ttf.h>
-#include <SDL2/SDL_opengl.h>
 #include <SDL2/SDL_mixer.h>
+#include <GL/glew.h>
+#include <SDL2/SDL_opengl.h>
 
-#include <GLFW/glfw3.h>
+#include <glm/glm.hpp>
+#include <glm/gtc/matrix_transform.hpp>
+
 #include "SystemSDL.h"
+#include "Renderer.h"
 #include "utils.h"
-
-
-void cetPerspective(GLdouble fovy, GLdouble aspect, GLdouble zNear, GLdouble zFar) {
-    static const GLdouble pi = 3.1415926535897932384626433832795;
-    auto fH = tan( (fovy / 2) / 180 * pi ) * zNear;
-    auto fW = fH * aspect;
-    glFrustum(-fW, fW, -fH, fH, zNear, zFar);
-}
 
 
 SystemSDL::SystemSDL(int width, int height, int bpp) {
@@ -36,6 +33,7 @@ SystemSDL::SystemSDL(int width, int height, int bpp) {
 
 SystemSDL::~SystemSDL() {
 
+    Renderer::getInstance().cleanup();
     Mix_Quit();
     TTF_Quit();
     SDL_Quit();
@@ -43,103 +41,79 @@ SystemSDL::~SystemSDL() {
 
 bool SystemSDL::init() {
 
-    glfwInit();
-    glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
-    glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
-    glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
-    GLFWwindow* xxx = glfwCreateWindow(800, 600, "LearnOpenGL", NULL, NULL);
-      //Initialize SDL
+    // Initialize SDL
     if( SDL_Init( SDL_INIT_EVERYTHING ) < 0 ) {
         printf( "SDL could not initialize! SDL Error: %s\n", Mix_GetError() );
         return false;
     }
-	SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE); //SDL_GL_CONTEXT_PROFILE_CORE);
-	SDL_GL_SetAttribute (SDL_GL_CONTEXT_MAJOR_VERSION, 3); //OpenGL 3+
-    SDL_GL_SetAttribute (SDL_GL_CONTEXT_MINOR_VERSION, 2); //OpenGL 3.3
 
-    //Set caption
-    //SDL_WM_SetCaption( "Cetris", NULL );
+    // Request OpenGL 3.3 Core Profile
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3);
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 3);
+    SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
+    SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, 24);
+
+    // Load icon
     SDL_Surface *icon = SDL_LoadBMP(data("data/icon.bmp").c_str());
     if(icon == NULL) {
          printf("Icon load error: %s\n", SDL_GetError());
     } else {
-        SDL_SetColorKey ( icon , SDL_TRUE, 
-                SDL_MapRGB( icon->format, 255, 0, 255) );
+        SDL_SetColorKey(icon, SDL_TRUE, 
+                SDL_MapRGB(icon->format, 255, 0, 255));
     } 
     
-    
+    // Create window with OpenGL context
+    screen = SDL_CreateWindow("Cetris", SDL_WINDOWPOS_UNDEFINED, SDL_WINDOWPOS_UNDEFINED, 
+                              width, height, SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE);
+    if (screen == nullptr) {
+        printf("Window could not be created! SDL Error: %s\n", SDL_GetError());
+        return false;
+    }
 
-    //if( SDL_SetVideoMode( width, height, bpp, SDL_OPENGL | SDL_RESIZABLE) == NULL )
-    screen = SDL_CreateWindow("Cetris", SDL_WINDOWPOS_UNDEFINED, SDL_WINDOWPOS_UNDEFINED, width, height, SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE);
-    if (screen == nullptr)
-      { return false; }
-
-    //SDL_WM_SetIcon(icon, NULL);
     SDL_SetWindowIcon(screen, icon);
-    SDL_Renderer *renderer = SDL_CreateRenderer(screen, -1, 0);
 
-    //Initialize OpenGL
+    // Create OpenGL context
     SDL_GLContext glcontext = SDL_GL_CreateContext(screen);
-	printf("OpenGL version supported by this platform (%s): \n", glGetString(GL_VERSION));
-	printf("OpenGL version supported by this platform (%s): \n", glGetString(GL_VENDOR));
-	printf("OpenGL version supported by this platform (%s): \n", glGetString(GL_RENDERER));
-	printf("OpenGL version supported by this platform (%s): \n", glGetString(GL_SHADING_LANGUAGE_VERSION));
-	printf("OpenGL version supported by this platform (%s): \n", glGetString(GL_EXTENSIONS));
-	GLint maj, min;
-	glGetIntegerv(GL_MAJOR_VERSION, &maj);
-	glGetIntegerv(GL_MINOR_VERSION, &min);
-	std::cout << "Versin " << maj << " " << min << "\n";
+    if (glcontext == nullptr) {
+        printf("OpenGL context could not be created! SDL Error: %s\n", SDL_GetError());
+        return false;
+    }
 
-	int maj2, min2;
-	SDL_GL_GetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, &maj2);
-	SDL_GL_GetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, &min2);
-	std::cout << "Versin " << maj2 << " " << min2 << "\n";
-	glClearColor(0, 0, 0, 0);
+    // Initialize the renderer (which initializes GLEW and shaders)
+    Renderer::getInstance().init("shaders");
 
-	glMatrixMode(GL_PROJECTION);
-	glLoadIdentity();
-	cetPerspective(45.0, ((float)width/(float)height), 0.1, 1000.0);
+    // Setup projection matrix
+    float aspect = (float)width / (float)height;
+    glm::mat4 projection = glm::perspective(glm::radians(45.0f), aspect, 0.1f, 1000.0f);
+    Renderer::getInstance().setProjection(projection);
 
-	glMatrixMode(GL_MODELVIEW);
-	glLoadIdentity();
-	
-    glShadeModel(GL_SMOOTH);
-	glEnable(GL_DEPTH_TEST);
-    glClearDepth(1.0f);
-        
-	glDepthFunc(GL_LEQUAL);
-	//orion spec:
-	glHint(GL_PERSPECTIVE_CORRECTION_HINT, GL_NICEST);
+    // Setup view matrix (identity for now, camera at origin looking at -Z)
+    glm::mat4 view = glm::mat4(1.0f);
+    Renderer::getInstance().setView(view);
 
-    glEnable(GL_BLEND);
-        
-	glEnable(GL_LIGHTING);
-	GLfloat OrionEnv [] = { 0.2, 0.2, 0.2, 1};
-	GLfloat OrionLight[] = { 0.8, 0.8, 0.8, 1 };
-	GLfloat OrionPos[] =  { 0, 0, 0, 1.0f }; 
-	glLightfv(GL_LIGHT1, GL_AMBIENT, OrionEnv);
-	glLightfv(GL_LIGHT1, GL_DIFFUSE, OrionLight);
-	glLightfv(GL_LIGHT1, GL_POSITION, OrionPos);
-	glEnable(GL_LIGHT1);
+    // Setup lighting
+    Renderer::getInstance().setLightPos(glm::vec3(0.0f, 0.0f, 0.0f));
+    Renderer::getInstance().setLightColor(glm::vec3(0.8f, 0.8f, 0.8f));
+    Renderer::getInstance().setAmbientColor(glm::vec3(0.2f, 0.2f, 0.2f));
 
-    glEnable(GL_COLOR_MATERIAL);
-        
-    //Check for error
+    glClearColor(0, 0, 0, 0);
+    glViewport(0, 0, width, height);
+
+    // Check for error
     GLenum error = glGetError();
     if( error != GL_NO_ERROR ) {
-      std::cout << "EEEEEEEEEERRRRRRRRRRRRRRRRRRRRRRRRROOOOOOOOOOOOOOOOOORRRRRRRRRRRRRRRRRRRR\n";
-      //printf("Error initializing OpenGL! %s\n", gluErrorString(error)); // FIXME
-      return false;
+        printf("Error initializing OpenGL!\n");
+        return false;
     }
     
-    
-    //Initialize SDL_ttf
+    // Initialize SDL_ttf
     if( TTF_Init() == -1 ) {
         printf( "SDL_ttf could not initialize! SDL_ttf Error: %s\n", Mix_GetError() );
         return false;
     }
 
-    //Initialize SDL_mixer
+    // Initialize SDL_mixer
     if( Mix_OpenAudio( 44100, AUDIO_S16SYS, 6, 2048 ) < 0 ) {
         printf( "SDL_mixer could not initialize! SDL_mixer Error: %s\n", Mix_GetError() );
         return false;
@@ -158,7 +132,7 @@ void SystemSDL::loop() {
 
     quitLoop = false;
     Uint32 timer;
-    dt =0;   
+    dt = 0;   
     
     while(!quitLoop) {
         timer = SDL_GetTicks();
@@ -167,25 +141,26 @@ void SystemSDL::loop() {
 
         Game->update(dt);
 
-        //Clear color buffer
-        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT );
+        // Clear color buffer
+        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+
+        // Reset model matrix for new frame
+        Renderer::getInstance().loadIdentity();
 
         Game->render();
 
-        //Update screen
+        // Update screen
         SDL_GL_SwapWindow(screen);
         
         timer = SDL_GetTicks() - timer;
-        dt = (float)(timer) /1000;
+        dt = (float)(timer) / 1000;
     }
 }
 
 void SystemSDL::eventUpdate() {
-    //While there are events to handle
+    // While there are events to handle
     while( SDL_PollEvent( &event ) ) {
 
-        //std::cout << "Event type " << (uint32_t) event.type << "\n";
-        //std::cout << "Event window " << (uint32_t) event.window.event << "\n";
         if( event.type == SDL_QUIT ) {
             quitLoop = true;
         } else if( event.type == SDL_KEYDOWN ) {
@@ -198,15 +173,12 @@ void SystemSDL::eventUpdate() {
             std::cout << "Get resize\n";
             width = event.window.data1;
             height = event.window.data2;
-            //SDL_SetVideoMode( width, height, bpp, SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE ); //FIXME
-            glViewport(0,0,width,height);
+            glViewport(0, 0, width, height);
 
-            glMatrixMode(GL_PROJECTION);
-            glLoadIdentity();
-            cetPerspective(45.0, ((float)width/(float)height), 0.1, 1000.0);
-
-            glMatrixMode(GL_MODELVIEW);
-            glLoadIdentity();
+            // Update projection matrix
+            float aspect = (float)width / (float)height;
+            glm::mat4 projection = glm::perspective(glm::radians(45.0f), aspect, 0.1f, 1000.0f);
+            Renderer::getInstance().setProjection(projection);
         }
     }
     
