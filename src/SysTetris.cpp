@@ -3,6 +3,7 @@
  * Author: cecco
  * 
  * Created on 24 marzo 2015, 17.36
+ * Updated for Modern OpenGL with shaders
  */
 
 #include <stdlib.h>
@@ -10,6 +11,7 @@
 
 #include "SysGame.h"
 #include "SysTetris.h"
+#include "Renderer.h"
 
 
 SysTetris::SysTetris(TTF_Font *Font) {
@@ -158,23 +160,24 @@ void SysTetris::update(float dt) {
 }
 
 void SysTetris::draw() {
+    Renderer& renderer = Renderer::getInstance();
    
     
     //position of the field
-    glTranslatef(XField, YField, ZField);
+    renderer.translate(XField, YField, ZField);
     
-    glPushMatrix();
+    renderer.pushMatrix();
     drawScore->draw();
-    glPopMatrix();
+    renderer.popMatrix();
     
-    glRotatef(XFieldRot, 1.0, 0, 0);
-    glRotatef(YFieldRot, 0, 1.0, 0);
-    glRotatef(ZFieldRot, 0, 0, 1.0);
+    renderer.rotate(XFieldRot, 1.0f, 0, 0);
+    renderer.rotate(YFieldRot, 0, 1.0f, 0);
+    renderer.rotate(ZFieldRot, 0, 0, 1.0f);
        
     //move in the top left edge of the field
-    glTranslatef(-(l*FIELD_W-1), l*FIELD_H, 0);
+    renderer.translate(-(l*FIELD_W-1), l*FIELD_H, 0);
        
-    glPushMatrix();
+    renderer.pushMatrix();
     
     int x = currentBrick->getX();
     int y = currentBrick->getY();
@@ -184,14 +187,14 @@ void SysTetris::draw() {
         for(int i=0; i<4; i++) {
             Brick3dCube* elem = currentBrick->get3Dcubes()[i];
 
-            glPopMatrix();
-            glPushMatrix();
+            renderer.popMatrix();
+            renderer.pushMatrix();
 
-            glTranslatef(2*l*elem->getXreal(), -2*l*elem->getYreal(), 0);
+            renderer.translate(2*l*elem->getXreal(), -2*l*elem->getYreal(), 0);
             drawColoredCube(l, colorFromId(elem->getID()));
         }
     }
-    glPopMatrix();
+    renderer.popMatrix();
     
     
     //draw cubes on field
@@ -200,48 +203,48 @@ void SysTetris::draw() {
             Brick3dCube* tmp = field[i][j];
             
             if( tmp != NULL) {
-                glPushMatrix();
-                glTranslatef(2*l*tmp->getXreal(), -2*l*tmp->getYreal(), 0.0f);
+                renderer.pushMatrix();
+                renderer.translate(2*l*tmp->getXreal(), -2*l*tmp->getYreal(), 0.0f);
                 drawColoredCube(l, colorFromId(field[i][j]->getID()));
-                glPopMatrix();
+                renderer.popMatrix();
             }
         }
     
-    glPushMatrix();
+    renderer.pushMatrix();
     
     //draw  next brick
-    glTranslatef(2*l*(FIELD_W-2), -l*4, +10); //posizione
-    glTranslatef(2*l*2, -2*l, 0.0f);          //accentra
-    glRotatef(nextBrickRotation, 1, 1, 1);    //ruota
-    glTranslatef(-2*l*2, +2*l, 0.0f);         //decentra
+    renderer.translate(2*l*(FIELD_W-2), -l*4, +10); //posizione
+    renderer.translate(2*l*2, -2*l, 0.0f);          //accentra
+    renderer.rotate(nextBrickRotation, 1, 1, 1);    //ruota
+    renderer.translate(-2*l*2, +2*l, 0.0f);         //decentra
     
     if(nextBrick != NULL) {
         for(int i=0; i<4; i++) {
             for(int j=0; j<4; j++) {
                 if(nextBrick->getBodyValue(i,j) != 0)
                     drawColoredCube(l, colorFromId(nextBrick->getID()));
-                glTranslatef(2*l, 0.0f, 0.0f);
+                renderer.translate(2*l, 0.0f, 0.0f);
             }
-            glTranslatef(-(2*l*4), -(2*l), 0.0f);
+            renderer.translate(-(2*l*4), -(2*l), 0.0f);
         }
     }
     
     //disegna cubi eliminati
     for(Eliminated3dCube* elem : freeBrick3dCube) {
-        glPopMatrix();
-        glPushMatrix();
+        renderer.popMatrix();
+        renderer.pushMatrix();
         
-        glTranslatef(elem->getXreal(), elem->getYreal(), elem->getZreal());
-        glRotatef(elem->getRotation(), 1.0f, 0.0f, 0.0f);
+        renderer.translate(elem->getXreal(), elem->getYreal(), elem->getZreal());
+        renderer.rotate(elem->getRotation(), 1.0f, 0.0f, 0.0f);
         drawColoredCube(l, colorFromId(elem->getID()));
     }    
     
-    glPopMatrix();
+    renderer.popMatrix();
 
     
-    glPushMatrix();
+    renderer.pushMatrix();
     drawFieldLimits();    
-    glPopMatrix();    
+    renderer.popMatrix();    
 }
 
 void SysTetris::fallBrick() {
@@ -411,92 +414,86 @@ void SysTetris::addFallSpeed(bool s) {
 }
 
 void SysTetris::drawFieldLimits() {
+    Renderer& renderer = Renderer::getInstance();
     
     COLOR col = backColor;
-    col.a = 0.20;
+    col.a = 0.20f;
         
-    glTranslatef(-l, l,0);
+    renderer.translate(-l, l, 0);
     
-    glColorMaterial(GL_FRONT, GL_AMBIENT_AND_DIFFUSE); 
-    glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
+    // background - gradient from transparent top to colored bottom
+    renderer.drawGradientQuad(
+        0, 0,                           // vertex 1 (top-left)
+        2*l*FIELD_W, 0,                 // vertex 2 (top-right)
+        2*l*FIELD_W, -l*2*FIELD_H,      // vertex 3 (bottom-right)
+        0, -l*2*FIELD_H,                // vertex 4 (bottom-left)
+        0, 0, 0, 0,                     // color 1 (transparent)
+        0, 0, 0, 0,                     // color 2 (transparent)
+        col.r, col.g, col.b, col.a,    // color 3
+        col.r, col.g, col.b, col.a     // color 4
+    );
     
-    //background
-    glBegin(GL_QUADS);
-        glColor4f(0,0,0.0,0.0);
-        glVertex3f( 0, 0, 0);    
-        glVertex3f( 2*l*FIELD_W, 0, 0); 
-        
-        glColor4f(col.r, col.g, col.b, col.a);
-        glVertex3f( 2*l*FIELD_W, -l*2*FIELD_H, 0);
-        glVertex3f( 0, -l*2*FIELD_H, 0);
-    glEnd();
+    // left gradient
+    renderer.drawGradientQuad(
+        0, 0,                           // vertex 1
+        0, -l*2*FIELD_H,                // vertex 2
+        -4*l, -l*2*FIELD_H,             // vertex 3
+        -4*l, 0,                        // vertex 4
+        0, 0, 0, 0,                     // color 1
+        col.r, col.g, col.b, col.a,    // color 2
+        0, 0, 0, 0,                     // color 3
+        0, 0, 0, 0                      // color 4
+    );
     
-    //left gradient
-    glBegin(GL_QUADS);
-        glColor4f(0,0,0.0,0.0);
-        glVertex3f( 0, 0, 0);    
-        
-        glColor4f(col.r, col.g, col.b, col.a);
-        glVertex3f( 0, -l*2*FIELD_H, 0);
-        
-        glColor4f(0,0,0.0,0.0);
-        glVertex3f( -4*l, -l*2*FIELD_H, 0);
-        glVertex3f( -4*l, 0, 0);
-    glEnd();
+    // bottom gradient
+    renderer.drawGradientQuad(
+        0, -l*2*FIELD_H,                // vertex 1
+        l*2*FIELD_W, -l*2*FIELD_H,      // vertex 2
+        l*2*FIELD_W, -l*2*FIELD_H-l*4,  // vertex 3
+        0, -l*2*FIELD_H-l*4,            // vertex 4
+        col.r, col.g, col.b, col.a,    // color 1
+        col.r, col.g, col.b, col.a,    // color 2
+        0, 0, 0, 0,                     // color 3
+        0, 0, 0, 0                      // color 4
+    );
     
-    //bottom gradient
-    glBegin(GL_QUADS);
-        glColor4f(col.r, col.g, col.b, col.a);
-        glVertex3f( 0, -l*2*FIELD_H, 0);
-        glVertex3f( l*2*FIELD_W, -l*2*FIELD_H, 0);
-        
-        glColor4f(0,0,0.0,0.0);
-        glVertex3f( l*2*FIELD_W, -l*2*FIELD_H-l*4, 0);
-        glVertex3f( 0, -l*2*FIELD_H-l*4, 0);
-    glEnd();
+    // bottom left gradient
+    renderer.drawGradientQuad(
+        -l*4, -l*2*FIELD_H,             // vertex 1
+        0, -l*2*FIELD_H,                // vertex 2
+        0, -l*2*FIELD_H -l*4,           // vertex 3
+        -l*4, -l*2*FIELD_H-l*4,         // vertex 4
+        0, 0, 0, 0,                     // color 1
+        col.r, col.g, col.b, col.a,    // color 2
+        0, 0, 0, 0,                     // color 3
+        0, 0, 0, 0                      // color 4
+    );
     
-    //bottom left gradient
-    glBegin(GL_QUADS);
-        glColor4f(0,0,0.0,0.0); 
-        glVertex3f( -l*4, -l*2*FIELD_H, 0);
-            
-        glColor4f(col.r, col.g, col.b, col.a);
-        glVertex3f( 0, -l*2*FIELD_H, 0);
-        
-        glColor4f(0,0,0.0,0.0);
-        glVertex3f( 0, -l*2*FIELD_H -l*4, 0);
-        glVertex3f( -l*4, -l*2*FIELD_H-l*4, 0);
-    glEnd();
+    renderer.translate(l*2*FIELD_W, 0, 0);
     
+    // right gradient
+    renderer.drawGradientQuad(
+        0, 0,                           // vertex 1
+        0, -l*2*FIELD_H,                // vertex 2
+        4*l, -l*2*FIELD_H,              // vertex 3
+        4*l, 0,                         // vertex 4
+        0, 0, 0, 0,                     // color 1
+        col.r, col.g, col.b, col.a,    // color 2
+        0, 0, 0, 0,                     // color 3
+        0, 0, 0, 0                      // color 4
+    );
     
-
-    glTranslatef(l*2*FIELD_W, 0,0);
-    
-    //right gradient
-    glBegin(GL_QUADS);
-        glColor4f(0,0,0.0,0.0);
-        glVertex3f( 0, 0, 0);
-        
-        glColor4f(col.r, col.g, col.b, col.a);
-        glVertex3f( 0, -l*2*FIELD_H, 0);
-        
-        glColor4f(0,0,0.0,0.0);
-        glVertex3f( 4*l, -l*2*FIELD_H, 0);
-        glVertex3f( 4*l, 0, 0);
-    glEnd();
-    
-    //bottom right gradient
-    glBegin(GL_QUADS);
-        glColor4f(0,0,0.0,0.0); 
-        glVertex3f( l*4, -l*2*FIELD_H, 0);
-            
-        glColor4f(col.r, col.g, col.b, col.a);
-        glVertex3f( 0, -l*2*FIELD_H, 0);
-        
-        glColor4f(0,0,0.0,0.0);
-        glVertex3f( 0, -l*2*FIELD_H -l*4, 0);
-        glVertex3f( l*4, -l*2*FIELD_H-l*4, 0);
-    glEnd();
+    // bottom right gradient
+    renderer.drawGradientQuad(
+        l*4, -l*2*FIELD_H,              // vertex 1
+        0, -l*2*FIELD_H,                // vertex 2
+        0, -l*2*FIELD_H -l*4,           // vertex 3
+        l*4, -l*2*FIELD_H-l*4,          // vertex 4
+        0, 0, 0, 0,                     // color 1
+        col.r, col.g, col.b, col.a,    // color 2
+        0, 0, 0, 0,                     // color 3
+        0, 0, 0, 0                      // color 4
+    );
 
 }
 

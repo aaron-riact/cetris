@@ -3,6 +3,7 @@
  * Author: cecco
  * 
  * Created on 25 aprile 2015, 13.05
+ * Updated for Modern OpenGL with shaders
  */
 
 #include <cmath>
@@ -10,6 +11,7 @@
 
 #include "Primitives.h"
 #include "SysMenu.h"
+#include "Renderer.h"
 
 
 SysMenu::SysMenu(float l) {
@@ -54,70 +56,71 @@ void SysMenu::update(float dt) {
 
 
 void SysMenu::draw() {
+    Renderer& renderer = Renderer::getInstance();
 
-
-    glPushMatrix();
+    renderer.pushMatrix();
     drawTitle();
-    glPopMatrix();
+    renderer.popMatrix();
 
 
-    glTranslatef(0,-4*l,-20);  //allontana
-    glPushMatrix();             //push per il messaggio
+    renderer.translate(0,-4*l,-20);  //allontana
+    renderer.pushMatrix();             //push per il messaggio
 
-    glRotatef(MenuRotAnim, 1,0,0);
+    renderer.rotate(MenuRotAnim, 1, 0, 0);
 
-    glPushMatrix();
-    COLOR Cubecol = {0,0,1.0,0.2};
+    renderer.pushMatrix();
+    COLOR Cubecol = {0,0,1.0f,0.2f};
     SDL_Color Textcol = {0,255,0,0};
 
 
-    glTranslatef(-l*2-l,0,0);
+    renderer.translate(-l*2-l,0,0);
     drawColoredCharCube(l, Cubecol, Textcol," P ", Font);
-    glTranslatef(2*l,0,0);
+    renderer.translate(2*l,0,0);
     drawColoredCharCube(l, Cubecol, Textcol," l ", Font);
-    glTranslatef(2*l,0,0);
+    renderer.translate(2*l,0,0);
     drawColoredCharCube(l, Cubecol, Textcol," a ", Font);
-    glTranslatef(2*l,0,0);
+    renderer.translate(2*l,0,0);
     drawColoredCharCube(l, Cubecol, Textcol," y ", Font);
 
-    glPopMatrix();
-    glPushMatrix();
+    renderer.popMatrix();
+    renderer.pushMatrix();
     
-    glTranslatef(-l*2-l,0,0);
-    glRotatef(180,1,0,0);
+    renderer.translate(-l*2-l,0,0);
+    renderer.rotate(180, 1, 0, 0);
     
     Textcol = {255,0,0,0};
-    drawCharQuad(l+0.01, Textcol, " E ", Font);
-    glTranslatef(2*l,0,0);
-    drawCharQuad(l+0.01, Textcol, " x ", Font);
-    glTranslatef(2*l,0,0);
-    drawCharQuad(l+0.01, Textcol, " i ", Font);
-    glTranslatef(2*l,0,0);
-    drawCharQuad(l+0.01, Textcol, " t ", Font);
-    glPopMatrix();
+    drawCharQuad(l+0.01f, Textcol, " E ", Font);
+    renderer.translate(2*l,0,0);
+    drawCharQuad(l+0.01f, Textcol, " x ", Font);
+    renderer.translate(2*l,0,0);
+    drawCharQuad(l+0.01f, Textcol, " i ", Font);
+    renderer.translate(2*l,0,0);
+    drawCharQuad(l+0.01f, Textcol, " t ", Font);
+    renderer.popMatrix();
 
     //messaggio
-    glPopMatrix();
-    glPushMatrix();
-    glTranslatef(Xcredits - LCredits/2,-4*l,0);
-    drawText(0.5,0.5, {0,0,255,0}, "Programming:", Font, alphaC);
-    glTranslatef(4.15/2,0,0);
-    drawText(0.5,0.5, {200,0,100,0}, "Francesco Gatti", Font, alphaC);
-    glTranslatef(4.6/2,0,0);
-    drawText(0.5,0.5, {0,0,255,0}, "- Music:", Font, alphaC);
-    glTranslatef(2.5/2,0,0);
-    drawText(0.5,0.5, {200,0,100,0}, "Bruno Ghion", Font, alphaC);
+    renderer.popMatrix();
+    renderer.pushMatrix();
+    renderer.translate(Xcredits - LCredits/2,-4*l,0);
+    drawText(0.5f,0.5f, {0,0,255,0}, "Programming:", Font, alphaC);
+    renderer.translate(4.15f/2,0,0);
+    drawText(0.5f,0.5f, {200,0,100,0}, "Francesco Gatti", Font, alphaC);
+    renderer.translate(4.6f/2,0,0);
+    drawText(0.5f,0.5f, {0,0,255,0}, "- Music:", Font, alphaC);
+    renderer.translate(2.5f/2,0,0);
+    drawText(0.5f,0.5f, {200,0,100,0}, "Bruno Ghion", Font, alphaC);
 
 
-    glPopMatrix();
+    renderer.popMatrix();
 }
 
 void SysMenu::drawTitle() {
+    Renderer& renderer = Renderer::getInstance();
     
-    glTranslatef(0,2*l,-20);
-    glRotatef(TitleRot,0,1,0);
+    renderer.translate(0,2*l,-20);
+    renderer.rotate(TitleRot, 0, 1, 0);
     
-    COLOR Cubecol = {0,0,1.0,0.2};
+    COLOR Cubecol = {0,0,1.0f,0.2f};
     SDL_Color Textcol = {255,255,0,0};
     
     drawColoredCube(2*l, Cubecol);
@@ -131,13 +134,13 @@ void SysMenu::drawTitle() {
     char s[4] = " # ";
     s[1] = Title[pos[0]];    drawCharQuad(2*l, Textcol, s, Font);
     
-    glRotatef(90,0,1,0);
+    renderer.rotate(90, 0, 1, 0);
     s[1] = Title[pos[1]];    drawCharQuad(2*l, Textcol, s, Font);
     
-    glRotatef(90,0,1,0);
+    renderer.rotate(90, 0, 1, 0);
     s[1] = Title[pos[2]];    drawCharQuad(2*l, Textcol, s, Font);
     
-    glRotatef(90,0,1,0);
+    renderer.rotate(90, 0, 1, 0);
     s[1] = Title[pos[3]];    drawCharQuad(2*l, Textcol, s, Font);
 }
 
